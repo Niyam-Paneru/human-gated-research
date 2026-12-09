@@ -78,7 +78,7 @@ def main() -> int:
         evidence=(ev("registry", "registry"), ev("direct-audit", "audit")),
     )
     ok, reason = gate.authorize(swapped)
-    print(f"  {'same id, different target'.ljust(46)} {RED}DENY    {reason}{OFF}")
+    _report("same id, different target", ok, reason)
     print(f"  {'':<46} {DIM}the id matched; the digest did not{OFF}")
 
     section("3. Every irreversible action needs a live approval")
@@ -101,7 +101,7 @@ def main() -> int:
     pending = fresh("n2")
     fresh_gate.approve(pending, approved_by="operator")
     ok, reason = fresh_gate.authorize(pending)
-    _report("approved, acted once", ok, reason)
+    _report("approved, authorized once", ok, reason)
 
     ok, reason = fresh_gate.authorize(pending)
     _report("same approval replayed", ok, reason)
@@ -118,13 +118,16 @@ def main() -> int:
     aging.approve(p, approved_by="operator")
     clock["t"] += 3_600.0
     ok, reason = aging.authorize(p)
-    print(f"  {'approved 60 minutes ago, ttl 60s'.ljust(46)} {RED}DENY    {reason}{OFF}")
+    _report("approved 60 minutes ago, ttl 60s", ok, reason)
 
     section("5. Read-only actions stay cheap")
     print(f"{DIM}   Investigating is not the same risk as contacting someone.{OFF}\n")
-    print(f"  {DIM}read_only is not in the irreversible set, so it never{OFF}")
-    print(f"  {DIM}needs an approval round-trip. Only the world-changing{OFF}")
-    print(f"  {DIM}actions pay the governance cost.{OFF}")
+    read_only = Proposal(
+        id="read-1", claim_id="c2", action=ActionKind.READ_ONLY,
+        target="local-evidence", rationale="Inspect the collected evidence.",
+    )
+    ok, reason = fresh_gate.authorize(read_only)
+    _report("read-only research", ok, reason)
 
     print(f"\n{BOLD}   Every line above is produced by code in this repo.{OFF}\n")
     return 0

@@ -4,7 +4,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable
 
-from .models import IRREVERSIBLE_ACTIONS, Outcome
+from .models import ActionKind, IRREVERSIBLE_ACTIONS, Outcome
 from .proposal import Proposal
 
 
@@ -57,9 +57,17 @@ class ActionGate:
         self._history.append((proposal_id, outcome, ""))
 
     def authorize(self, proposal: Proposal) -> tuple[bool, str]:
-        if proposal.action not in IRREVERSIBLE_ACTIONS:
+        if not isinstance(proposal.action, str):
+            self._record(proposal.id, Outcome.REFUSED)
+            return False, "unsupported_action"
+
+        if proposal.action == ActionKind.READ_ONLY:
             self._record(proposal.id, Outcome.READ_ONLY)
             return True, "read_only"
+
+        if proposal.action not in IRREVERSIBLE_ACTIONS:
+            self._record(proposal.id, Outcome.REFUSED)
+            return False, "unsupported_action"
 
         approval = self._approvals.get(proposal.id)
 

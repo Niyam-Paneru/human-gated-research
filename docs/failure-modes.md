@@ -15,5 +15,8 @@ Many citations trace back to the same source group. Response: count independent 
 ## Read-only work gets over-gated
 A harmless local inspection would require the same ceremony as an external action. Response: keep read-only work outside the irreversible gate.
 
+## Unknown action is mistaken for read-only work
+A new or misspelled action is absent from the irreversible set. Response: only the explicit read-only action bypasses approval; unsupported actions are denied.
+
 ## Proposal has no evidence
-The system tries to act from unsupported reasoning. Response: proposal creation fails.
+The system tries to approve unsupported reasoning. Response: `propose()` and `approve()` reject evidence-free proposals. Constructing the dataclass alone does not perform that check.
