@@ -20,3 +20,7 @@ A new or misspelled action is absent from the irreversible set. Response: only t
 
 ## Proposal has no evidence
 The system tries to approve unsupported reasoning. Response: `propose()` and `approve()` reject evidence-free proposals. Constructing the dataclass alone does not perform that check.
+
+## The authorization clock predates the grant
+
+If the current time predates approval, the gate refuses the action. Both times must be finite and the lifetime must be finite and positive. The caller is responsible for providing a trusted clock.

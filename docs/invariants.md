@@ -7,5 +7,5 @@
 5. **An approval cannot authorize the same irreversible action twice.**
 6. **Read-only work stays outside the expensive approval path.**
 7. **Evidence ranking uses independent corroboration, not raw citation count.**
-
-The human approves a proposal, not an identifier.
+8. **Only `ActionKind.READ_ONLY` bypasses approval.** A string alone never qualifies.
+9. **Approval times must be finite.** The lifetime must be positive and authorization cannot predate the grant.

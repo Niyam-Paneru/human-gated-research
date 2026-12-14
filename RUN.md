@@ -25,4 +25,6 @@ The [example](src/research_gate/demo.py) also groups sources. Five articles that
 
 A successful authorization consumes the approval before any external action. The caller supplies reviewer identity and source groups. The digest covers the recorded proposal fields, including the claim ID. To protect an email body or attachment, your app must bind that payload to the review as well.
 
+Use an `ActionKind` member. A raw string such as `"read_only"` is rejected. Supply a trusted clock and a positive, finite lifetime. The gate accepts an unused matching approval at its exact time limit and refuses it after that instant.
+
 Approvals live in memory. The demo operates on local objects and sends nothing. [Approval gate](src/research_gate/gate.py) · [Digest](src/research_gate/digest.py) · [Test cases](docs/verification.md) · [Scope](SECURITY.md)

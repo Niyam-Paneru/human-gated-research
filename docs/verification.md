@@ -34,3 +34,5 @@ The behavior suite covers the authorization boundary directly:
 CircleCI additionally compiles `src/`, runs the walkthrough, and verifies that the public documentation and provenance files are present.
 
 A checked-in CI configuration does not establish the result for a particular remote commit. Inspect that commit's checks before claiming a CI pass.
+
+[The gate tests](../tests/test_research_gate.py) cover raw action strings, invalid lifetimes, non-finite clock readings, timestamps before the grant, the exact expiry boundary and replay.
