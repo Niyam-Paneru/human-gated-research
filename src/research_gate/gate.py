@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
+from hashlib import sha256
 from math import isfinite
 from threading import Lock
 from typing import Callable
@@ -17,6 +18,7 @@ class Approval:
     approved_by: str
     granted_at: float
     ttl_seconds: float = 86_400.0
+    effect_digest: str | None = None
 
 
 class PolicyError(Exception):
@@ -69,14 +71,22 @@ class ActionGate:
         self._latest_time = current
         return current
 
-    def approve(self, proposal: Proposal, approved_by: str) -> Approval:
+    def approve(self, proposal: Proposal, approved_by: str, *, effect: bytes | None = None) -> Approval:
         if not approved_by.strip():
             raise PolicyError("an approval must name a person")
 
         # Approval is a public entry point too. Reuse the proposal invariant here
         # so callers cannot bypass the evidence requirement by skipping propose().
         self.propose(proposal)
+        if effect is not None and type(effect) is not bytes:
+            raise PolicyError("invalid_effect_bytes")
+        if effect is not None and proposal.action is ActionKind.READ_ONLY:
+            raise PolicyError("read_only_effect")
+        effect_digest = None if effect is None else sha256(effect).hexdigest()
         with self._lock:
+            previous = self._approvals.get(proposal.id)
+            if previous is not None and previous.effect_digest is not None and effect_digest is None:
+                raise PolicyError("effect_binding_required")
             ttl = self.ttl_seconds
             granted_at = self._read_clock()
             if granted_at is None or not _valid_ttl(ttl):
@@ -87,6 +97,7 @@ class ActionGate:
                 approved_by=approved_by,
                 granted_at=granted_at,
                 ttl_seconds=ttl,
+                effect_digest=effect_digest,
             )
             self._approvals[proposal.id] = approval
             self._history.append((proposal.id, Outcome.APPROVED, approved_by))
@@ -95,17 +106,24 @@ class ActionGate:
     def _record(self, proposal_id: str, outcome: Outcome) -> None:
         self._history.append((proposal_id, outcome, ""))
 
-    def authorize(self, proposal: Proposal) -> tuple[bool, str]:
+    def authorize(self, proposal: Proposal, *, effect: bytes | None = None) -> tuple[bool, str]:
         # Read the grant, validate it and consume it as one critical section.
         with self._lock:
-            return self._authorize_locked(proposal)
+            return self._authorize_locked(proposal, effect)
 
-    def _authorize_locked(self, proposal: Proposal) -> tuple[bool, str]:
+    def _authorize_locked(self, proposal: Proposal, effect: bytes | None) -> tuple[bool, str]:
         if not _supported_action(proposal.action):
             self._record(proposal.id, Outcome.REFUSED)
             return False, "unsupported_action"
 
+        if effect is not None and type(effect) is not bytes:
+            self._record(proposal.id, Outcome.REFUSED)
+            return False, "invalid_effect_bytes"
+
         if proposal.action is ActionKind.READ_ONLY:
+            if effect is not None:
+                self._record(proposal.id, Outcome.REFUSED)
+                return False, "read_only_effect"
             self._record(proposal.id, Outcome.READ_ONLY)
             return True, "read_only"
 
@@ -122,6 +140,11 @@ class ActionGate:
         if approval.payload_digest != proposal.payload_digest:
             self._record(proposal.id, Outcome.SUPERSEDED)
             return False, "proposal_changed_after_approval"
+
+        effect_digest = None if effect is None else sha256(effect).hexdigest()
+        if approval.effect_digest != effect_digest:
+            self._record(proposal.id, Outcome.SUPERSEDED)
+            return False, "effect_changed_after_approval"
 
         current_time = self._read_clock()
         if (

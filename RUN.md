@@ -35,3 +35,10 @@ Approval issuance, authorization and audit snapshots are serialized within one `
 This is single-process, in-memory protection. Do not share mutable internal state across instances or change configuration concurrently. A process restart or a second gate does not share the consumption history. The caller must authenticate the reviewer, bind all externally applied bytes and durably reconcile actual external effects before retrying. No external action is performed by the gate.
 
 This change carries forward the strict action and timing checks from the older `fix/deny-unknown-actions-and-invalid-clocks-20261011` branch onto the current main base, and adds serialization and rollback protection. See [Python monotonic time](https://docs.python.org/3/library/time.html#time.monotonic) and [lock objects](https://docs.python.org/3/library/threading.html#lock-objects).
+
+
+### Bind an exact outgoing effect
+
+For a new integration, pass the immutable bytes reviewed by the approver to `gate.approve(proposal, "operator", effect=body)` and the exact same bytes to `gate.authorize(proposal, effect=body)`. The additional SHA-256 digest binds those bytes alongside the existing proposal digest. A changed or omitted body is denied without consuming the matching approval. Empty bytes are distinct from no binding. Mutable buffers and text strings are not accepted as effect bytes. A bound approval cannot be downgraded to a metadata-only approval under the same proposal ID. Read-only actions cannot use this effect path.
+
+For an email or HTTP request the caller must construct the exact reviewed operation envelope, including all relevant destination, content, attachment and parameter bytes, and transmit exactly what was authorized. Binding only an email body does not protect its other fields. Legacy calls without `effect` remain metadata-only for compatibility; they are not approval for unreviewed bytes. The gate does not perform transport, authenticate the reviewer, or persist consumption across processes.
