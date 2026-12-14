@@ -26,3 +26,12 @@ The [example](src/research_gate/demo.py) also groups sources. Five articles that
 A successful authorization consumes the approval before any external action. The caller supplies reviewer identity and source groups. The digest covers the recorded proposal fields, including the claim ID. To protect an email body or attachment, your app must bind that payload to the review as well.
 
 Approvals live in memory. The demo operates on local objects and sends nothing. [Approval gate](src/research_gate/gate.py) · [Digest](src/research_gate/digest.py) · [Test cases](docs/verification.md) · [Scope](SECURITY.md)
+
+
+### Concurrent callers and timing
+
+Approval issuance, authorization and audit snapshots are serialized within one `ActionGate` instance. Checking and consuming a one-use approval is a single critical section. Only explicit supported `ActionKind` members are accepted. The default clock is monotonic; `Approval.granted_at` therefore represents clock-relative time, not an epoch timestamp. An injected clock must be trusted, finite, non-reentrant, and non-decreasing across its observed samples. The gate rejects rollback, invalid TTLs and invalid clock values. As before, an approval is valid at the exact TTL boundary and expires after it.
+
+This is single-process, in-memory protection. Do not share mutable internal state across instances or change configuration concurrently. A process restart or a second gate does not share the consumption history. The caller must authenticate the reviewer, bind all externally applied bytes and durably reconcile actual external effects before retrying. No external action is performed by the gate.
+
+This change carries forward the strict action and timing checks from the older `fix/deny-unknown-actions-and-invalid-clocks-20261011` branch onto the current main base, and adds serialization and rollback protection. See [Python monotonic time](https://docs.python.org/3/library/time.html#time.monotonic) and [lock objects](https://docs.python.org/3/library/threading.html#lock-objects).

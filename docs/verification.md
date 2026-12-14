@@ -34,3 +34,8 @@ The behavior suite covers the authorization boundary directly:
 CircleCI additionally compiles `src/`, runs the walkthrough, and verifies that the public documentation and provenance files are present.
 
 A checked-in CI configuration does not establish the result for a particular remote commit. Inspect that commit's checks before claiming a CI pass.
+
+
+## Concurrent redemption regression
+
+Python 3.13.5, Linux, hash-matched source snapshot: all 28 original tests and 25 new regression cases passed (53 total). On the original main source, 24 of those 25 new cases failed. The race test forces two workers into the old check-before-consume window, and verifies exactly one authorization plus one already-acted denial after the fix. An additional local stress run performed 100 rounds of eight simultaneous attempts; each round allowed exactly one. The test suite uses only synthetic proposals. No real action, external service, or paid compute was used. This is not an independent reviewer or a remote CI result. The original walkthrough was not rerun in this change.
