@@ -18,7 +18,7 @@ class Proposal:
     def to_payload(self) -> dict[str, object]:
         ordered = sorted(
             self.evidence,
-            key=lambda item: (item.independent_group, item.source, item.observed_at),
+            key=lambda item: (item.independent_group, item.source, item.observed_at, item.summary),
         )
         return {
             "id": self.id,
